@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install system dependencies and stow dotfiles.
-# Supports macOS (via Homebrew) and Debian/Ubuntu (apt).
+# Supports macOS (via Homebrew), Debian/Ubuntu (apt) and Fedora (dnf).
 
 set -euo pipefail
 
@@ -19,10 +19,12 @@ SHARED_CORE_DEPS=(git stow fzf ripgrep tmux tree-sitter-cli)
 # Core utils
 MACOS_CORE_DEPS=(fd node python go wget gnu-tar)
 DEBIAN_CORE_DEPS=(fd-find nodejs npm python3 python3-venv golang-go curl unzip tar gzip xclip)
+FEDORA_CORE_DEPS=(fd-find nodejs npm python3 golang curl unzip tar gzip xclip)
 
 # Neovim build dependencies (comment out if you don't need to build Neovim)
 MACOS_BUILD_DEPS=(cmake ninja gettext)
 DEBIAN_BUILD_DEPS=(make gcc cmake ninja-build gettext build-essential)
+FEDORA_BUILD_DEPS=(make gcc cmake ninja-build gettext glibc-gconv-extra)
 
 # ==========================================
 
@@ -45,16 +47,18 @@ if [[ "$os_name" == "Darwin" ]]; then
   brew install "${SHARED_CORE_DEPS[@]}" "${MACOS_CORE_DEPS[@]}" "${MACOS_BUILD_DEPS[@]-}"
 
 elif [[ "$os_name" == "Linux" ]]; then
-  if [[ ! -f /etc/debian_version ]]; then
-    echo "Unsupported Linux. This script supports Debian/Ubuntu."
+  if [[ -f /etc/debian_version ]]; then
+    sudo apt update
+    sudo apt install -y "${SHARED_CORE_DEPS[@]}" "${DEBIAN_CORE_DEPS[@]}" "${DEBIAN_BUILD_DEPS[@]-}"
+  elif [[ -f /etc/fedora-release ]]; then
+    sudo dnf install -y "${SHARED_CORE_DEPS[@]}" "${FEDORA_CORE_DEPS[@]}" "${FEDORA_BUILD_DEPS[@]-}"
+  else
+    echo "Unsupported Linux. This script supports Debian/Ubuntu and Fedora."
     exit 1
   fi
 
-  sudo apt update
-  sudo apt install -y "${SHARED_CORE_DEPS[@]}" "${DEBIAN_CORE_DEPS[@]}" "${DEBIAN_BUILD_DEPS[@]-}"
-
 else
-  echo "Unsupported OS. This script supports macOS and Debian/Ubuntu."
+  echo "Unsupported OS. This script supports macOS, Debian/Ubuntu and Fedora."
   exit 1
 fi
 
